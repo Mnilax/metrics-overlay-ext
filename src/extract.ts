@@ -3,6 +3,8 @@
  * Graceful degradation — returns "n/a" when selectors change.
  */
 
+import { profileHandle } from "./navigation";
+
 export interface ProfileMetrics {
   displayName: string;
   handle: string;
@@ -47,9 +49,8 @@ function estimateActivity(posts: string, joinDate: string): string {
 
 export function extractMetrics(): ProfileMetrics {
   // Try multiple selector strategies for resilience
-  const displayName =
-    safeText('[data-testid="UserName"] span:first-child') ||
-    safeText('div[dir="ltr"] span');
+  const primaryName = safeText('[data-testid="UserName"] span:first-child');
+  const displayName = primaryName !== "n/a" ? primaryName : safeText('div[dir="ltr"] span');
 
   const handle =
     safeText('[data-testid="UserName"] div[dir="ltr"] span') || "n/a";
@@ -59,12 +60,13 @@ export function extractMetrics(): ProfileMetrics {
   let following = "n/a";
   try {
     const links = document.querySelectorAll('a[href*="/followers"], a[href*="/following"], a[href*="/verified_followers"]');
+    const currentHandle = profileHandle(window.location.href)?.toLowerCase();
     for (const link of links) {
-      const href = (link as HTMLAnchorElement).href;
+      const path = new URL((link as HTMLAnchorElement).href).pathname.toLowerCase();
       const text = link.textContent?.trim() || "";
-      if (href.includes("/followers") && !href.includes("/following")) {
+      if (path === `/${currentHandle}/followers` || path === `/${currentHandle}/verified_followers`) {
         followers = text.split(" ")[0] || "n/a";
-      } else if (href.includes("/following")) {
+      } else if (path === `/${currentHandle}/following`) {
         following = text.split(" ")[0] || "n/a";
       }
     }
@@ -103,7 +105,7 @@ export function extractMetrics(): ProfileMetrics {
   // Verified badge
   let verified = false;
   try {
-    verified = !!document.querySelector('[data-testid="icon-verified"]');
+    verified = !!document.querySelector('[data-testid="UserName"] [data-testid="icon-verified"]');
   } catch { /* graceful */ }
 
   return {

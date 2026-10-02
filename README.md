@@ -6,16 +6,13 @@ Browser extension (Manifest V3) that overlays a compact metrics panel on X (Twit
 
 > ⚠️ **Unofficial, for research purposes only.** Not affiliated with X/Twitter.
 
-<!-- TODO: add GIF showing overlay on a real X profile page -->
-![Demo](assets/demo.gif)
-
 ## Features
 
 - **Shadow DOM overlay** — isolated styles, won't break X's layout
 - **Graceful degradation** — shows "n/a" when selectors change, never crashes
 - **SPA-aware** — MutationObserver detects X's client-side navigation
 - **Collapsible panel** — minimize with one click, tab button to restore
-- **Minimal permissions** — `activeTab` + host permission for `x.com` only
+- **Permissions** — `activeTab` plus host access to `x.com` and `twitter.com`, as listed in `manifest.json`
 
 ## Install (Developer Mode)
 
@@ -27,10 +24,14 @@ Browser extension (Manifest V3) that overlays a compact metrics panel on X (Twit
 
 ## Build
 
+Use Node.js 20+ (22 LTS recommended) for the DOM regression tests. CI builds and tests on Node.js 22.
+
 ```bash
 npm install
 npm run build    # one-time build
 npm run watch    # rebuild on changes
+npm run typecheck
+npm test         # offline DOM fixtures, including hostile text and profile routing
 ```
 
 ## Architecture
@@ -52,6 +53,8 @@ src/
 | Join Date | UserJoinDate test ID |
 | Verified | Verified icon presence |
 | Activity | Estimated from post count |
+
+The activity label uses lifetime post-count thresholds; it does not measure recent posting frequency. Extraction depends on X's current DOM and English post-count labels. Live X behavior requires a browser check after selectors change.
 
 ## License
 

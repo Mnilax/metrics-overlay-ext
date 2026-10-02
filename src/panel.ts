@@ -126,8 +126,7 @@ export function createPanel(metrics: ProfileMetrics): void {
   const panel = document.createElement("div");
   panel.className = "panel";
 
-  const naClass = (v: string) => (v === "n/a" ? "na" : "");
-
+  // Static markup only. Scraped page text must never be parsed as HTML.
   panel.innerHTML = `
     <div class="header">
       <span class="title">📊 Metrics</span>
@@ -136,25 +135,39 @@ export function createPanel(metrics: ProfileMetrics): void {
     <div class="metrics">
       <div class="metric">
         <div class="metric-label">Followers</div>
-        <div class="metric-value ${naClass(metrics.followers)}">${metrics.followers}</div>
+        <div class="metric-value" data-metric="followers"></div>
       </div>
       <div class="metric">
         <div class="metric-label">Following</div>
-        <div class="metric-value ${naClass(metrics.following)}">${metrics.following}</div>
+        <div class="metric-value" data-metric="following"></div>
       </div>
       <div class="metric">
         <div class="metric-label">Posts</div>
-        <div class="metric-value ${naClass(metrics.posts)}">${metrics.posts}</div>
+        <div class="metric-value" data-metric="posts"></div>
       </div>
       <div class="metric">
         <div class="metric-label">Joined</div>
-        <div class="metric-value ${naClass(metrics.joinDate)}" style="font-size:12px">${metrics.joinDate}</div>
+        <div class="metric-value" data-metric="joinDate" style="font-size:12px"></div>
       </div>
     </div>
-    ${metrics.verified ? '<span class="badge high">✓ Verified</span>' : ""}
-    ${metrics.activityScore !== "n/a" ? `<span class="badge ${metrics.activityScore}">${metrics.activityScore} activity</span>` : ""}
     <div class="footer">X Metrics Overlay — unofficial, for research</div>
   `;
+
+  for (const key of ["followers", "following", "posts", "joinDate"] as const) {
+    const value = panel.querySelector<HTMLElement>(`[data-metric="${key}"]`)!;
+    value.textContent = metrics[key];
+    value.classList.toggle("na", metrics[key] === "n/a");
+  }
+  const addBadge = (text: string, level: string) => {
+    const badge = document.createElement("span");
+    badge.className = `badge ${level}`;
+    badge.textContent = text;
+    panel.insertBefore(badge, panel.querySelector(".footer"));
+  };
+  if (metrics.verified) addBadge("✓ Verified", "high");
+  if (["high", "medium", "low"].includes(metrics.activityScore)) {
+    addBadge(`${metrics.activityScore} activity`, metrics.activityScore);
+  }
 
   // Tab button for collapsed state
   const tab = document.createElement("button");
